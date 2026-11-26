@@ -13,7 +13,7 @@ The repository provides:
 
 - Isaac Lab direct-RL environments for five fixed single-hole geometries.
 - RL-Games training and evaluation scripts.
-- Compact fingertip force feedback, reward shaping, and force logging.
+- Three-axis bilateral fingertip force feedback, reward shaping, and force logging.
 - Stable force-conditioned training with force-signal smoothing and state-independent policy standard deviation.
 - Real-robot closed-loop deployment utilities for calibrated Franka experiments.
 - Validated single-hole checkpoints hosted on Hugging Face.
@@ -101,9 +101,9 @@ Registered simulation tasks:
 | --- | --- |
 | `InsertAnything-CircleHole-I-Direct-v0` | Circle hole, Tol. I |
 | `InsertAnything-SquareHole-II-Direct-v0` | Square hole, Tol. II |
-| `InsertAnything-LHole-III-Direct-v0` | L-shape hole, Tol. III |
+| `InsertAnything-LHole-III-Direct-v0` | L-shape hole, Tol. III with bilateral fingertip force |
 | `InsertAnything-TriangleHole-IV-Direct-v0` | Triangle hole, Tol. IV |
-| `InsertAnything-HexagonHole-III-Direct-v0` | Hexagon hole, Tol. III with fingertip force feedback |
+| `InsertAnything-HexagonHole-III-Direct-v0` | Hexagon hole, Tol. III with bilateral fingertip force |
 | `InsertAnything-HexagonHole-IV-Direct-v0` | Hexagon hole, Tol. IV |
 
 ## Pretrained checkpoints

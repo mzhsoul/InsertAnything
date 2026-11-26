@@ -234,6 +234,7 @@ class InsertAnythingEnvCfg(DirectRLEnvCfg):
                     "/World/envs/env_.*/Robot/panda_leftfinger",
                     "/World/envs/env_.*/Robot/panda_rightfinger",
                 ]
+                self.contact_sensor.max_contact_data_count_per_prim = 256
             else:
                 self.contact_sensor.filter_prim_paths_expr = ["/World/envs/env_.*/FixedAsset/.*"]
 

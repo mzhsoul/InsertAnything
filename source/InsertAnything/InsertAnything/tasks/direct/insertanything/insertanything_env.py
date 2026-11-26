@@ -16,6 +16,7 @@ from isaaclab.utils.assets import ISAAC_NUCLEUS_DIR
 from isaaclab.utils.math import axis_angle_from_quat
 
 from . import insertanything_control, insertanything_utils
+from .fingertip_contact import BilateralFingertipContact
 from .insertanything_env_cfg import OBS_DIM_CFG, STATE_DIM_CFG, InsertAnythingEnvCfg
 from .tactile_datalogger import CSVDataLogger
 
@@ -173,7 +174,15 @@ class InsertAnythingEnv(DirectRLEnv):
 
         self.contact_force_local = torch.zeros((self.num_envs, 3), device=self.device)
         self.smoothed_contact_force = torch.zeros((self.num_envs, 3), device=self.device)
-        self.contact_force_tare = torch.zeros((self.num_envs, 3), device=self.device)
+        self.bilateral_contact = None
+        contact_cfg = self.cfg_task.contact_force
+        if contact_cfg.get("enabled", False) and contact_cfg.get("force_source") == "gripper_peg":
+            self.bilateral_contact = BilateralFingertipContact(
+                self.contact_sensor, self.num_envs, self.physics_dt
+            )
+            self.contact_hand_idx = self._robot.body_names.index("panda_hand")
+            self.contact_force_raw_local = torch.zeros_like(self.contact_force_local)
+            self.contact_force_tare = torch.zeros_like(self.contact_force_local)
         self.contact_force_input_mask = torch.ones((self.num_envs, 1), device=self.device)
         self.contact_force_input_scale = torch.ones((self.num_envs, 1), device=self.device)
 
@@ -326,23 +335,18 @@ class InsertAnythingEnv(DirectRLEnv):
 
         contact_cfg = getattr(self.cfg_task, "contact_force", {})
         if contact_cfg.get("enabled", False):
-            contact_sensor = self.scene.sensors["contact_sensor"]
-            net_forces_w = contact_sensor.data.net_forces_w
-
-            total_force_w = torch.sum(net_forces_w, dim=1)
-
-            q_inv = torch_utils.quat_conjugate(self.held_quat)
-            total_force_local = torch_utils.quat_apply(q_inv, total_force_w)
-
-            force_source = contact_cfg.get("force_source", "peg_hole")
-            if force_source == "gripper_peg":
-                is_first_step = self.episode_length_buf == 0
-                if is_first_step.any():
-                    self.contact_force_tare[is_first_step] = total_force_local[is_first_step]
-
-                external_force_local = total_force_local - self.contact_force_tare
+            if self.bilateral_contact is not None:
+                force_w = self.bilateral_contact.read_world()
+                hand_quat = self._robot.data.body_quat_w[:, self.contact_hand_idx]
+                self.contact_force_raw_local = torch_utils.quat_apply(
+                    torch_utils.quat_conjugate(hand_quat), force_w
+                )
+                external_force_local = self.contact_force_raw_local - self.contact_force_tare
             else:
-                external_force_local = total_force_local
+                force_w = self.contact_sensor.data.net_forces_w.sum(dim=1)
+                external_force_local = torch_utils.quat_apply(
+                    torch_utils.quat_conjugate(self.held_quat), force_w
+                )
 
             alpha = contact_cfg.get("ema_alpha", 0.25)
             self.smoothed_contact_force = alpha * external_force_local + (1 - alpha) * self.smoothed_contact_force
@@ -967,6 +971,9 @@ class InsertAnythingEnv(DirectRLEnv):
 
         self.contact_force_local[env_ids] = 0.0
         self.smoothed_contact_force[env_ids] = 0.0
+        if self.bilateral_contact is not None:
+            # Capture the baseline from the final simulation step of the grasp reset.
+            self.contact_force_tare[env_ids] = self.contact_force_raw_local[env_ids]
         self._reset_contact_force_input_randomization(env_ids)
 
     def _set_assets_to_default_pose(self, env_ids):

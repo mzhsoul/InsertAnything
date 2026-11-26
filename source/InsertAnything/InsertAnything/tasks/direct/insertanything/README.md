@@ -28,6 +28,8 @@ The actor observation is built from the task's `obs_order`, optional fingertip f
 
 The critic additionally receives privileged simulation quantities specified by `state_order`. The observation dimension is computed at runtime, so the printed environment summary should be checked before loading a checkpoint.
 
+For `gripper_peg`, the three-axis observation sums the normal and friction forces acting on both fingertips. The sum is expressed in the `panda_hand` frame, tared after grasping, and smoothed with an exponential moving average.
+
 ## Training
 
 Run training from the repository root:

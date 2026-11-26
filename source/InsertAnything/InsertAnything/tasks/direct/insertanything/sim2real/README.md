@@ -67,7 +67,7 @@ Optional fields:
 | `gripper_pos` | 1 | Gripper opening or position. |
 | `force_K_debug` | 3 | Contact-force observation source used by `--contact-force-source robot_state.force_K_debug`. |
 
-The contact-force path is strict: when `--contact-force-source robot_state.force_K_debug` is selected, the JSON must contain `force_K_debug`.
+For the released force-conditioned checkpoints, publish the processed XYZ force in `force_K_debug`. Transform both fingertips' measured forces into the `panda_hand` frame and add them. Subtract the baseline measured after grasping, then apply exponential moving-average smoothing with α = 0.25 at the policy observation rate.
 
 ### 2.2 `POST /pose`
 
